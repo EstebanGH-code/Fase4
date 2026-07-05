@@ -23,8 +23,15 @@ class Product:
 
         return self.price * (total_discount / 100)
 
-    def calculate_final_price(self):
-        return self.price
+    def calculate_final_price(self, discount=0, coupon=0, premium_customer=False):
+
+    discount_amount = self.calculate_discount(
+        discount,
+        coupon,
+        premium_customer
+    )
+
+    return self.price - discount_amount
 
 
 # ==================================================
@@ -95,14 +102,18 @@ class ShoppingCart:
     def add_product(self, product):
         self.products.append(product)
 
-    def get_total(self):
+   def get_total(self, discount=0, coupon=0, premium_customer=False):
 
-        total = 0
+    total = 0
 
-        for product in self.products:
-            total += product.calculate_final_price()
+    for product in self.products:
+        total += product.calculate_final_price(
+            discount,
+            coupon,
+            premium_customer
+        )
 
-        return total
+    return total
 
 
 # ==================================================

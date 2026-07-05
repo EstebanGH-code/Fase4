@@ -1,280 +1,100 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-# ==================================================
-# BASE CLASS
-# ==================================================
 class Product:
+    def __init__(self,name,price,stock):
+        self.__name=name
+        self.__price=price
+        self.__stock=stock
 
-    def __init__(self, name, price, stock):
-        self.name = name
-        self.price = price
-        self.stock = stock
+    @property
+    def name(self): return self.__name
+    @property
+    def price(self): return self.__price
+    @property
+    def stock(self): return self.__stock
 
     def description(self):
         return f"{self.name} - ${self.price:.2f}"
 
-    def calculate_discount(self, discount, coupon=0, premium_customer=False):
+    def calculate_discount(self,discount,coupon=0,premium_customer=False):
+        total=discount+coupon+(5 if premium_customer else 0)
+        return self.price*(total/100)
 
-        total_discount = discount + coupon
+    def calculate_final_price(self,discount=0,coupon=0,premium_customer=False):
+        return self.price-self.calculate_discount(discount,coupon,premium_customer)
 
-        if premium_customer:
-            total_discount += 5
-
-        return self.price * (total_discount / 100)
-
-    def calculate_final_price(self, discount=0, coupon=0, premium_customer=False):
-
-    discount_amount = self.calculate_discount(
-        discount,
-        coupon,
-        premium_customer
-    )
-
-    return self.price - discount_amount
-
-
-# ==================================================
-# ELECTRONIC PRODUCT
-# ==================================================
 class ElectronicProduct(Product):
+    def description(self): return f"Electronic: {self.name} | ${self.price:.2f}"
+    def calculate_discount(self,discount,coupon=0,premium_customer=False):
+        total=discount+coupon+10+(5 if premium_customer else 0)
+        return self.price*(total/100)
 
-    def description(self):
-        return f"Electronic: {self.name} | ${self.price:.2f}"
-
-    def calculate_discount(self, discount, coupon=0, premium_customer=False):
-
-        total_discount = discount + coupon + 10
-
-        if premium_customer:
-            total_discount += 5
-
-        return self.price * (total_discount / 100)
-
-
-# ==================================================
-# FOOD PRODUCT
-# ==================================================
 class FoodProduct(Product):
+    def description(self): return f"Food: {self.name} | ${self.price:.2f}"
+    def calculate_discount(self,discount,coupon=0,premium_customer=False):
+        total=discount+coupon+(5 if premium_customer else 0)
+        total=min(total,20)
+        return self.price*(total/100)
 
-    def description(self):
-        return f"Food: {self.name} | ${self.price:.2f}"
-
-    def calculate_discount(self, discount, coupon=0, premium_customer=False):
-
-        total_discount = discount + coupon
-
-        if premium_customer:
-            total_discount += 5
-
-        if total_discount > 20:
-            total_discount = 20
-
-        return self.price * (total_discount / 100)
-
-
-# ==================================================
-# CLOTHING PRODUCT
-# ==================================================
 class ClothingProduct(Product):
+    def description(self): return f"Clothing: {self.name} | ${self.price:.2f}"
+    def calculate_discount(self,discount,coupon=0,premium_customer=False):
+        total=discount+coupon+(10 if premium_customer else 0)
+        return self.price*(total/100)
 
-    def description(self):
-        return f"Clothing: {self.name} | ${self.price:.2f}"
-
-    def calculate_discount(self, discount, coupon=0, premium_customer=False):
-
-        total_discount = discount + coupon
-
-        if premium_customer:
-            total_discount += 10
-
-        return self.price * (total_discount / 100)
-
-
-# ==================================================
-# SHOPPING CART
-# ==================================================
 class ShoppingCart:
+    def __init__(self): self.products=[]
+    def add_product(self,p): self.products.append(p)
+    def get_total(self,discount=0,coupon=0,premium_customer=False):
+        subtotal=0; total=0
+        for p in self.products:
+            subtotal+=p.price
+            total+=p.calculate_final_price(discount,coupon,premium_customer)
+        return subtotal, subtotal-total, total
 
-    def __init__(self):
-        self.products = []
-
-    def add_product(self, product):
-        self.products.append(product)
-
-   def get_total(self, discount=0, coupon=0, premium_customer=False):
-
-    total = 0
-
-    for product in self.products:
-        total += product.calculate_final_price(
-            discount,
-            coupon,
-            premium_customer
-        )
-
-    return total
-
-
-# ==================================================
-# GUI
-# ==================================================
 class StoreGUI:
-
-    def __init__(self, root):
-
-        self.root = root
+    def __init__(self,root):
+        self.root=root
         self.root.title("Virtual Store System")
-        self.root.geometry("750x550")
+        self.cart=ShoppingCart()
+        f=tk.Frame(root); f.pack(padx=10,pady=10)
+        labels=["Product Name","Price","Stock","Product Type","Base Discount (%)","Coupon (%)"]
+        for i,l in enumerate(labels): tk.Label(f,text=l).grid(row=i,column=0,sticky="w")
+        self.name=tk.Entry(f); self.name.grid(row=0,column=1)
+        self.price=tk.Entry(f); self.price.grid(row=1,column=1)
+        self.stock=tk.Entry(f); self.stock.grid(row=2,column=1)
+        self.ptype=ttk.Combobox(f,values=["Electronic","Food","Clothing"],state="readonly"); self.ptype.current(0); self.ptype.grid(row=3,column=1)
+        self.dis=tk.Entry(f); self.dis.insert(0,"0"); self.dis.grid(row=4,column=1)
+        self.cup=tk.Entry(f); self.cup.insert(0,"0"); self.cup.grid(row=5,column=1)
+        self.prem=tk.BooleanVar()
+        tk.Checkbutton(f,text="Premium Customer",variable=self.prem).grid(row=6,columnspan=2,sticky="w")
+        tk.Button(root,text="Add Product",command=self.add).pack()
+        self.list=tk.Listbox(root,width=80); self.list.pack()
+        tk.Button(root,text="Calculate Total",command=self.total).pack()
+        self.lbl=tk.Label(root,text="Total: $0.00"); self.lbl.pack()
 
-        self.cart = ShoppingCart()
-
-        title = tk.Label(
-            root,
-            text="Virtual Store System",
-            font=("Arial", 16, "bold")
-        )
-        title.pack(pady=10)
-
-        # ------------------------
-        # FORM
-        # ------------------------
-        form = tk.Frame(root)
-        form.pack(pady=10)
-
-        tk.Label(form, text="Product Name").grid(row=0, column=0, padx=5, pady=5)
-        self.name_entry = tk.Entry(form, width=25)
-        self.name_entry.grid(row=0, column=1)
-
-        tk.Label(form, text="Price").grid(row=1, column=0, padx=5, pady=5)
-        self.price_entry = tk.Entry(form, width=25)
-        self.price_entry.grid(row=1, column=1)
-
-        tk.Label(form, text="Stock").grid(row=2, column=0, padx=5, pady=5)
-        self.stock_entry = tk.Entry(form, width=25)
-        self.stock_entry.grid(row=2, column=1)
-
-        tk.Label(form, text="Product Type").grid(row=3, column=0, padx=5, pady=5)
-
-        self.product_type = ttk.Combobox(
-            form,
-            values=["Electronic", "Food", "Clothing"],
-            state="readonly",
-            width=22
-        )
-
-        self.product_type.grid(row=3, column=1)
-        self.product_type.current(0)
-
-        tk.Button(
-            root,
-            text="Add Product",
-            command=self.add_product
-        ).pack(pady=10)
-
-        # ------------------------
-        # PRODUCTS LIST
-        # ------------------------
-        tk.Label(
-            root,
-            text="Products in Cart",
-            font=("Arial", 12, "bold")
-        ).pack()
-
-        self.products_list = tk.Listbox(
-            root,
-            width=90,
-            height=12
-        )
-
-        self.products_list.pack(pady=10)
-
-        # ------------------------
-        # TOTAL
-        # ------------------------
-        tk.Button(
-            root,
-            text="Calculate Total",
-            command=self.calculate_total
-        ).pack(pady=10)
-
-        self.total_label = tk.Label(
-            root,
-            text="Total Purchase: $0.00",
-            font=("Arial", 12, "bold")
-        )
-
-        self.total_label.pack(pady=10)
-
-    # ======================================
-    # ADD PRODUCT
-    # ======================================
-    def add_product(self):
-
+    def add(self):
         try:
-            name = self.name_entry.get().strip()
-            price = float(self.price_entry.get())
-            stock = int(self.stock_entry.get())
-            product_type = self.product_type.get()
+            n=self.name.get().strip(); p=float(self.price.get()); s=int(self.stock.get())
+            if not n or p<0 or s<0: raise ValueError
+            t=self.ptype.get()
+            prod={"Electronic":ElectronicProduct,"Food":FoodProduct}.get(t,ClothingProduct)(n,p,s)
+            self.cart.add_product(prod)
+            self.list.insert(tk.END,prod.description())
+            self.name.delete(0,tk.END); self.price.delete(0,tk.END); self.stock.delete(0,tk.END)
+        except:
+            messagebox.showerror("Error","Verify entered data.")
 
-            if not name:
-                messagebox.showerror(
-                    "Error",
-                    "Please enter a product name."
-                )
-                return
+    def total(self):
+        try:
+            d=float(self.dis.get()); c=float(self.cup.get()); pr=self.prem.get()
+            sub,desc,tot=self.cart.get_total(d,c,pr)
+            self.lbl.config(text=f"Subtotal: ${sub:.2f} | Discount: ${desc:.2f} | Total: ${tot:.2f}")
+            messagebox.showinfo("Purchase",f"Subtotal: ${sub:.2f}\nDiscount: ${desc:.2f}\nTotal: ${tot:.2f}")
+        except:
+            messagebox.showerror("Error","Invalid discount values.")
 
-            if product_type == "Electronic":
-                product = ElectronicProduct(name, price, stock)
-
-            elif product_type == "Food":
-                product = FoodProduct(name, price, stock)
-
-            else:
-                product = ClothingProduct(name, price, stock)
-
-            self.cart.add_product(product)
-
-            self.products_list.insert(
-                tk.END,
-                product.description()
-            )
-
-            self.name_entry.delete(0, tk.END)
-            self.price_entry.delete(0, tk.END)
-            self.stock_entry.delete(0, tk.END)
-
-            messagebox.showinfo(
-                "Success",
-                "Product added successfully."
-            )
-
-        except ValueError:
-            messagebox.showerror(
-                "Error",
-                "Price and Stock must be numeric values."
-            )
-
-    # ======================================
-    # CALCULATE TOTAL
-    # ======================================
-    def calculate_total(self):
-
-        total = self.cart.get_total()
-
-        self.total_label.config(
-            text=f"Total Purchase: ${total:.2f}"
-        )
-
-        messagebox.showinfo(
-            "Total",
-            f"Total Purchase: ${total:.2f}"
-        )
-
-
-# ==================================================
-# MAIN
-# ==================================================
-root = tk.Tk()
-app = StoreGUI(root)
+root=tk.Tk()
+StoreGUI(root)
 root.mainloop()

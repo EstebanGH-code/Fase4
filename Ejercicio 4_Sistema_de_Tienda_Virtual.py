@@ -618,4 +618,10 @@ class StoreGUI:
                 "Unexpected error."
 
             )
-            
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = StoreGUI(root)
+    root.mainloop()
+ 
+ #GRACIAS ATT KEVIN TRECO  
+ 
